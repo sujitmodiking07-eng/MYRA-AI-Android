@@ -267,7 +267,7 @@ private suspend fun askGemini(apiKey: String, question: String): String =
         var connection: HttpURLConnection? = null
         try {
             val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
-            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$encodedKey")
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$encodedKey")
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 20000
