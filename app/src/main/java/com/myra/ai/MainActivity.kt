@@ -40,10 +40,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 
 private val Background = Color(0xFF09090D)
 private val SurfaceDark = Color(0xFF17171F)
-private val NeonRed = Color(0xFFFF3155)
+private val NeonRed = Color(0xFF00B7FF)
 private val NeonGreen = Color(0xFF67D99A)
 
 class MainActivity : ComponentActivity() {
@@ -119,7 +121,65 @@ private fun MyraScreen(
         val spoken = result.data
             ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             ?.firstOrNull()
-        if (!spoken.isNullOrBlank()) prompt = spoken
+        if (!spoken.isNullOrBlank()) {
+            val command = spoken.lowercase(Locale.ROOT)
+
+            val app = when {
+                command.contains("youtube") || command.contains("यूट्यूब") ->
+                    "YouTube" to "com.google.android.youtube"
+                command.contains("whatsapp") || command.contains("व्हाट्सएप") ->
+                    "WhatsApp" to "com.whatsapp"
+                command.contains("chrome") ->
+                    "Chrome" to "com.android.chrome"
+                command.contains("maps") || command.contains("मैप") ->
+                    "Google Maps" to "com.google.android.apps.maps"
+                command.contains("gmail") ->
+                    "Gmail" to "com.google.android.gm"
+                else -> null
+            }
+
+            when {
+                app != null -> {
+                    val opened = openApp(app.second)
+                    val reply = if (opened)
+                        "${app.first} खोल रहा हूँ।"
+                    else "${app.first} फोन में नहीं मिला।"
+                    messages.add(ChatMessage(reply, false))
+                    speak(reply, voiceLanguage)
+                }
+
+                command.contains("time") ||
+                command.contains("समय") ||
+                command.contains("टाइम") -> {
+                    val time = SimpleDateFormat(
+                        "hh:mm a", Locale.getDefault()
+                    ).format(Date())
+                    val reply = "अभी समय $time है।"
+                    messages.add(ChatMessage(reply, false))
+                    speak(reply, voiceLanguage)
+                }
+
+                command.contains("date") ||
+                command.contains("तारीख") -> {
+                    val date = SimpleDateFormat(
+                        "dd MMMM yyyy", Locale.getDefault()
+                    ).format(Date())
+                    val reply = "आज की तारीख $date है।"
+                    messages.add(ChatMessage(reply, false))
+                    speak(reply, voiceLanguage)
+                }
+
+                command.contains("settings") ||
+                command.contains("सेटिंग") -> {
+                    val reply = "फोन सेटिंग खोल रहा हूँ।"
+                    messages.add(ChatMessage(reply, false))
+                    speak(reply, voiceLanguage)
+                    openSettings()
+                }
+
+                else -> prompt = spoken
+            }
+        }
     }
 
     val cameraLauncher = rememberLauncherForActivityResult(
