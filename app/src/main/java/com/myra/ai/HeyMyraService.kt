@@ -82,6 +82,7 @@ class HeyMyraService : Service() {
 
     private fun startListening() {
         running = true
+        Log.i(TAG, "Wake service starting")
 
         worker = Thread {
             var stream: com.k2fsa.sherpa.onnx.OnlineStream? = null
@@ -111,6 +112,7 @@ class HeyMyraService : Service() {
                 }
 
                 spotter = KeywordSpotter(assets, config)
+                Log.i(TAG, "Wake model loaded successfully")
                 val kwsStream = spotter!!.createStream()
                 stream = kwsStream
 
@@ -135,6 +137,7 @@ class HeyMyraService : Service() {
 
                 audioRecord = record
                 record.startRecording()
+                Log.i(TAG, "Microphone recording started: ${record.recordingState}")
 
                 val buffer = ShortArray(1600)
 
