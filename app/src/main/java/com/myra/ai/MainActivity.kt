@@ -2,6 +2,9 @@ package com.myra.ai
 
 import android.Manifest
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -25,6 +28,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +105,8 @@ private fun JarvisScreen(
     var busy by remember { mutableStateOf(false) }
     var showKey by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf("SYSTEM ONLINE") }
+    var wakeEnabled by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
 
@@ -165,6 +172,51 @@ private fun JarvisScreen(
                     input = ""
                 }
             }
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val serviceIntent = Intent(context, HeyMyraService::class.java)
+                .setAction(HeyMyraService.ACTION_START)
+            ContextCompat.startForegroundService(context, serviceIntent)
+            wakeEnabled = true
+            status = "HEY MYRA LISTENING"
+        } else {
+            status = "MICROPHONE PERMISSION DENIED"
+        }
+    }
+
+    val wakeReceiver = remember {
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == HeyMyraService.ACTION_WAKE_WORD) {
+                    status = "HEY MYRA DETECTED"
+                    val voiceIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "जी, बोलिए")
+                    }
+                    speechLauncher.launch(voiceIntent)
+                }
+            }
+        }
+    }
+
+    DisposableEffect(context) {
+        ContextCompat.registerReceiver(
+            context,
+            wakeReceiver,
+            IntentFilter(HeyMyraService.ACTION_WAKE_WORD),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onDispose {
+            context.unregisterReceiver(wakeReceiver)
         }
     }
 
@@ -355,6 +407,48 @@ private fun JarvisScreen(
                     HudButton("SETTINGS", Icons.Default.Settings) {
                         openSettings()
                     }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        if (wakeEnabled) {
+                            context.startService(
+                                Intent(context, HeyMyraService::class.java)
+                                    .setAction(HeyMyraService.ACTION_STOP)
+                            )
+                            wakeEnabled = false
+                            status = "HEY MYRA STOPPED"
+                        } else {
+                            val granted = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.RECORD_AUDIO
+                            ) == PackageManager.PERMISSION_GRANTED
+
+                            if (granted) {
+                                ContextCompat.startForegroundService(
+                                    context,
+                                    Intent(context, HeyMyraService::class.java)
+                                        .setAction(HeyMyraService.ACTION_START)
+                                )
+                                wakeEnabled = true
+                                status = "HEY MYRA LISTENING"
+                            } else {
+                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (wakeEnabled) Color(0xFF641C2A) else Color(0xFF064B63)
+                    )
+                ) {
+                    Text(
+                        if (wakeEnabled) "HEY MYRA ON • TAP TO TURN OFF"
+                        else "HEY MYRA OFF • TAP TO TURN ON",
+                        color = Color.White
+                    )
                 }
 
                 Spacer(Modifier.height(15.dp))

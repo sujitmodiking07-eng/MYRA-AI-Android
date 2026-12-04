@@ -3,3 +3,22 @@
 build/
 **/build/
 local.properties
+
+# Local backups and downloaded archives
+backup/
+*.bak
+*-backup.xml
+*.tar.bz2
+jniLibs/
+.gradle/
+build/
+**/build/
+local.properties
+
+# Duplicate root downloads not used by the app
+/sherpa-onnx-2.0.3.aar
+/sherpa-onnx-v2.0.3-android.tar.bz2
+/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/
+/myra-keyword-raw.txt
+/myra-keyword.txt
+/myra_logo.png
